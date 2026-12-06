@@ -70,24 +70,96 @@
 
 - 気づき・疑問：
 
+
+
+
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+| 動作 | ログで確かめたこと（時刻、使ったモデル、トークン数、実行時間） |
+時刻 :2026-12-06T11:53:20.976000+00:0
+使用モデル: Using model: us.amazon.nova-lite-v1:0
+Token数:"inputTokens": 52, "outputTokens": 512, "totalTokens": 564
+実行時間:Billed Duration: 3452 ms 
+
+| 公開範囲 | 画面の URL・API・サインアップを、誰が使えるか。ログインしないと何ができないか |
+URLを知っている人のみ、かつallowed_emailに記載のある人のみが使用可能。
+LoginしないとそもそもLambdaでBedrockを使えない。
+
+| 構成 | 「演習で作るアプリ」の表の役割が、どのリソースにあたるか（`terraform state list` で一覧を表示できます） |
+CDN:
+data.aws_cloudfront_cache_policy.caching_optimized
+data.aws_cloudfront_response_headers_policy.security_headers
+aws_cloudfront_distribution.website
+aws_cloudfront_origin_access_control.website
+aws_cloudwatch_log_group.chat_lambda
+
+Storage:
+aws_s3_bucket.website
+aws_s3_bucket_cors_configuration.website
+aws_s3_bucket_policy.website
+aws_s3_bucket_public_access_block.website
+aws_s3_object.config_js
+aws_s3_object.frontend["assets/index-CcxwEGk7.css"]
+aws_s3_object.frontend["assets/index-Y9S7VBKr.js"]
+aws_s3_object.index_html
+
+認証基盤:
+aws_iam_role.chat_lambda
+aws_iam_role_policy.chat_lambda_bedrock
+aws_iam_role_policy_attachment.chat_lambda_basic
+aws_cognito_user.allowed[0]
+aws_cognito_user_pool.chatbot
+aws_cognito_user_pool_client.chatbot
+
+APIの入り口:
+aws_api_gateway_authorizer.cognito
+aws_api_gateway_deployment.chatbot
+aws_api_gateway_gateway_response.cors["DEFAULT_4XX"]
+aws_api_gateway_gateway_response.cors["DEFAULT_5XX"]
+aws_api_gateway_integration.chat_post
+aws_api_gateway_integration.options["chat"]
+aws_api_gateway_integration.options["root"]
+aws_api_gateway_integration_response.options["chat"]
+aws_api_gateway_integration_response.options["root"]
+aws_api_gateway_method.chat_post
+aws_api_gateway_method.options["chat"]
+aws_api_gateway_method.options["root"]
+aws_api_gateway_method_response.options["chat"]
+aws_api_gateway_method_response.options["root"]
+aws_api_gateway_resource.chat
+aws_api_gateway_rest_api.chatbot
+aws_api_gateway_stage.prod
+アプリの処理:
+aws_lambda_function.chat
+aws_lambda_permission.api_gateway
+
+| 月額試算 | 下の手順で計算した、推論の月額と、その前提 |
+利用者 1,000 人 × 1 日 20 回 × 20 日 = 400,000 回 / month
+52/1,000,000 x $0.3 + 512/1,000,000 x $2.5 = $0.0012956 / time
+400,000 x 0.0012956 = $518.24 / month
+
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
 - 変更したところと理由：
+index.pyのtemperature。推論の自由度が上がるとTokenが増えると推測。
+  "temperature": 0.7 => 1.0,
 - plan の差分（最後の行と、変わるリソース）：
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+index.pyのtemperature
 - 変更の前後の結果（同じ質問での違い）：
+"Amazon.incの株価の動向について3行で簡潔にまとめてください"という質問に対して
+Input Token: 20 => 42
+Output Token: 109 => 99
+
 - 戻し方と、戻した結果：
+index.pyをもとに戻し、terraform plan と applyを実行
 
 ### 発展1 の記録
 
